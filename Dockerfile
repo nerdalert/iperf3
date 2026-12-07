@@ -16,7 +16,7 @@ RUN apt-get update \
        libssl-dev \
     && rm -rf /var/lib/apt/lists/*
 
-ARG IPERF3_VERSION=3.21
+ARG IPERF3_VERSION=3.22.1
 RUN curl -fsSL https://github.com/esnet/iperf/releases/download/${IPERF3_VERSION}/iperf-${IPERF3_VERSION}.tar.gz \
     | tar xz -C /tmp \
     && cd /tmp/iperf-${IPERF3_VERSION} \

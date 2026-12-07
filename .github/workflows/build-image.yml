@@ -31,10 +31,21 @@ jobs:
         username: ${{ secrets.DOCKERHUB_USERNAME }}
         password: ${{ secrets.DOCKERHUB_TOKEN }}
 
+    - name: Read iperf3 version
+      id: version
+      run: sed -n 's/^ARG IPERF3_VERSION=/version=/p' Dockerfile >> "$GITHUB_OUTPUT"
+
     - name: Build and push
       uses: docker/build-push-action@v6
       with:
         context: .
         platforms: linux/amd64,linux/arm64
         push: ${{ github.event_name != 'pull_request' }}
-        tags: networkstatic/iperf3:latest
+        tags: |
+          networkstatic/iperf3:latest
+          networkstatic/iperf3:${{ steps.version.outputs.version }}
+          networkstatic/iperf3:${{ steps.version.outputs.version }}-build.${{ github.run_id }}.${{ github.run_attempt }}
+        labels: |
+          org.opencontainers.image.version=${{ steps.version.outputs.version }}
+          org.opencontainers.image.revision=${{ github.sha }}
+          org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
