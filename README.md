@@ -143,6 +143,47 @@ podman compose up -d
 The server listens on TCP port `5201` and can be stopped with the matching
 `compose down` command.
 
+## Versions and changelog
+
+See the [container image changelog](CHANGELOG.md) for packaging changes and
+[ESnet's release notes](https://software.es.net/iperf/news.html) for iperf3 changes.
+
+On a Synology NAS, run these commands over SSH with an account that can use Docker:
+
+```sh
+# Check the version in the running container.
+docker exec <container-name> iperf3 --version
+
+# Identify the exact local image the container is using.
+docker inspect --format '{{.Image}}' <container-name>
+
+# Check the binary in the local latest image.
+docker run --rm networkstatic/iperf3:latest --version
+```
+
+To look up the source commit or registry digests for a running container, replace
+`my-iperf3` with your container name:
+
+```sh
+docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' my-iperf3
+docker image inspect "$(docker inspect --format '{{.Image}}' my-iperf3)" --format '{{json .RepoDigests}}'
+```
+
+The container's `.Image` field is a local image ID. Older images may lack the
+revision label, and locally built images may have no repository digests.
+
+Published images have three tags. Browse them on [Docker Hub](https://hub.docker.com/r/networkstatic/iperf3/tags).
+
+- `latest` follows the most recent build.
+- A version tag such as `3.22.1` follows rebuilds of that iperf3 version.
+- A tag such as `3.22.1-build.123456789.1` identifies one GitHub Actions run
+  and attempt. Use the build tag to select a published build, or pin its image digest to select the exact content.
+
+Monthly rebuilds can refresh the Debian base image or packages without changing
+the iperf3 version. Compare the build tags and consult the corresponding
+[Actions run](https://github.com/nerdalert/iperf3/actions/workflows/build-image.yml)
+for the source revision and published digest.
+
 ## Image build, multi-architecture, and monthly publishing
 
 The image automation is defined in [`.github/workflows/build-image.yml`](.github/workflows/build-image.yml) as the **iPerf3 image CI** workflow. It runs when code is pushed to `master`, for pull requests targeting `master`, on demand through the GitHub Actions **Run workflow** button, and on the monthly schedule described below.
@@ -152,7 +193,7 @@ Each run checks out the repository on an `ubuntu-latest` runner, enables QEMU fo
 - `linux/amd64`
 - `linux/arm64`
 
-For events other than pull requests, the workflow logs in to Docker Hub with the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` repository secrets and publishes the image as [`networkstatic/iperf3:latest`](https://hub.docker.com/r/networkstatic/iperf3). Pull-request runs still build both architectures, but do not log in or push an image.
+For events other than pull requests, the workflow logs in to Docker Hub with the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` repository secrets and publishes the image with the tags described above. Pull-request runs still build both architectures, but do not log in or push an image.
 
 The workflow also has a monthly publishing job through this GitHub Actions cron schedule:
 
@@ -160,6 +201,8 @@ The workflow also has a monthly publishing job through this GitHub Actions cron 
 0 0 1 * *
 ```
 
-That schedule runs at 00:00 UTC on the first day of every month. It rebuilds both architectures and publishes the resulting manifest to the `latest` tag. The scheduled run is independent of source changes, so it provides a regular refresh of the published image using the current repository state.
+That schedule runs at 00:00 UTC on the first day of every month. It rebuilds both architectures and publishes the resulting manifest with the same tag scheme. The scheduled run is independent of source changes, so it provides a regular refresh of the published image using the current repository state.
 
 Thanks to ESNET for re-rolling iperf from the ground up. It is an essential tool for NetOps.
+
+For upstream iperf3 changes, see the [ESnet iperf3 changelog](https://software.es.net/iperf/news.html).
